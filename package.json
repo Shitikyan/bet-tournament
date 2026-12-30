@@ -21,7 +21,7 @@
     ],
     "transform": {
       "\\.ts$": "ts-jest",
-      "promise-breaker/.+\\.js$": [
+      "promise-breaker.+\\.js$": [
         "ts-jest",
         {
           "tsconfig": {
