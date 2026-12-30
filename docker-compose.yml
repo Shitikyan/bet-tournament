@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: tournament, POSTGRES_PASSWORD: tournament, POSTGRES_DB: tournament }
+    ports: ['54330:5432']
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -h localhost -U tournament'], interval: 2s, retries: 30 }
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    ports: ['5672:5672', '15672:15672']
+    healthcheck: { test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity'], interval: 3s, retries: 30 }
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://tournament:tournament@postgres:5432/tournament
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      TOURNAMENT_START: ${TOURNAMENT_START:-}
+      TOURNAMENT_END: ${TOURNAMENT_END:-}
+    ports: ['3000:3000']
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
