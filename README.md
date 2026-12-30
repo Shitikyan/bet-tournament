@@ -5,6 +5,8 @@
 
 Почему сделано именно так: [DECISIONS.md](DECISIONS.md).
 
+Демо: https://tournament-test.shitikyan.com
+
 ## Запуск
 
 Нужны Docker и Node.js 22+.
