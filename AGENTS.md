@@ -22,6 +22,9 @@ npm run produce                                 # пример событий с
 | `src/schema.ts` | Таблицы |
 | `src/demo/`, `public/` | Демо-страница, только при `DEMO=true`. Логика сервиса от неё не зависит |
 | `src/rabbit.ts` | Exchange и очереди, общие для сервиса, продюсера и тестов |
+| `src/config.ts`, `config/rates.json` | Настройки и курсы валют |
+| `scripts/` | Продюсер и возврат событий из dead letter queue |
+| `docker-compose.server.yml` | Дополнение для сервера с публичным демо, локально не нужно |
 
 ## Правила, которые нельзя нарушать
 
