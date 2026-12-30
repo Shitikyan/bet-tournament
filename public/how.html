@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<title>Как это работает · Турнир на ставках</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #000; color: #f4f5f7; font: 17px/1.6 system-ui, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 36px 20px 80px; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 20px 0 12px; } h2 { font-size: 20px; margin: 36px 0 8px; } p { margin: 0 0 12px; }
+  a { color: #a897ff; }
+  code, pre { font: 14px/1.6 ui-monospace, Menlo, monospace; } code { overflow-wrap: anywhere; }
+  pre { background: #0f1115; border: 1px solid #262a32; border-radius: 8px; padding: 14px 16px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 16px; } th, td { text-align: left; vertical-align: top; padding: 10px 16px 10px 0; border-bottom: 1px solid #262a32; } th { color: #9aa2af; font-weight: 500; font-size: 14px; } td:first-child { width: 42%; }
+</style>
+</head>
+<body>
+<main>
+  <a href="/">← К турниру</a>
+  <h1>Как это работает</h1>
+  <p>Путь одной ставки: от события в очереди до места в таблице лидеров.</p>
+
+  <h2>1. Приходит событие</h2>
+  <p>Ставка рассчитана, и в RabbitMQ попадает <code>bet.settled</code>:</p>
+  <pre>{
+  "betId": "b-1",
+  "playerId": "Анна Петрова",
+  "currency": "EUR",
+  "stake": "10.50",
+  "winAmount": "21.00",
+  "settledAt": "2026-12-30T12:00:00Z"
+}</pre>
+
+  <h2>2. Сервис считает очки</h2>
+  <p>Выплата больше ставки, значит ставка выиграла. Курс берётся из конфига: 10.50 × 1.10 = 11.55 USD. Очки даются за каждый полный доллар, поэтому 11.</p>
+
+  <h2>3. Всё записывается одним запросом</h2>
+  <p>Один SQL-запрос сохраняет ставку, добавляет строку в журнал и увеличивает сумму игрока. Поэтому не бывает так, что ставка записана, а очки нет. Сообщение удаляется из очереди только после записи в PostgreSQL.</p>
+
+  <h2>4. Таблица лидеров</h2>
+  <p><code>GET /leaderboard</code> возвращает первые 100 игроков и место того, кто указан в заголовке <code>X-Player-Id</code>. Сумма очков уже посчитана, поэтому ставки не пересчитываются при каждом запросе.</p>
+
+  <h2>Если что-то идёт не так</h2>
+  <table>
+    <thead><tr><th>Что случилось</th><th>Что делает сервис</th></tr></thead>
+    <tbody>
+      <tr><td>Событие пришло повторно</td><td>Очки не меняются, в журнале появляется строка с 0</td></tr>
+      <tr><td>Ставку отменили</td><td>Очки снимаются, прежняя строка журнала остаётся</td></tr>
+      <tr><td>Отмена пришла раньше ставки</td><td>Отмена запоминается, ставка потом не даёт очков</td></tr>
+      <tr><td>Событие с ошибкой</td><td>Уходит в отдельную очередь, остальные обрабатываются дальше</td></tr>
+      <tr><td>База недоступна</td><td>Событие остаётся в очереди, сервис повторяет попытку</td></tr>
+    </tbody>
+  </table>
+  <p>Каждый случай, кроме последнего, можно проверить на <a href="/">главной странице</a>.</p>
+  <p>Почему сделано именно так: <a href="https://github.com/Shitikyan/bet-tournament/blob/main/DECISIONS.md">DECISIONS.md</a>.</p>
+</main>
+</body>
+</html>

@@ -10,9 +10,10 @@
 <style>
   :root { color-scheme: dark; --bg: #000; --card: #0f1115; --raise: #181b21; --ink: #f4f5f7; --soft: #9aa2af; --line: #262a32; --main: #6d4aff; --main-hi: #a897ff; --green: #3ddc97; --green-bg: #0c2a1e; --red: #ff7a6b; --red-bg: #33130f; --gold: #ffc94d; --silver: #cfd6e0; --bronze: #e39a63; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: radial-gradient(900px 420px at 15% -120px, #24175c 0, transparent 70%), radial-gradient(800px 380px at 90% -140px, #0b3d2c 0, transparent 70%), var(--bg); background-repeat: no-repeat; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   main { max-width: 1180px; margin: 0 auto; padding: 36px 20px 60px; }
   h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 8px; } h2 { font-size: 18px; margin: 0 0 12px; } p { margin: 0; }
+  a { color: var(--main-hi); }
   .soft { color: var(--soft); font-size: 14px; }
   .head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: end; margin-bottom: 24px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -29,9 +30,6 @@
   .more { display: flex; gap: 12px; align-items: center; margin-top: 26px; } .plus { color: var(--green); font-weight: 700; } .minus { color: var(--red); font-weight: 700; }
   button.main { background: var(--main); border-color: var(--main); color: #fff; } button.main:hover:enabled { background: #7d5dff; }
   :focus-visible { outline: 2px solid var(--main-hi); outline-offset: 2px; }
-  .flow { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 0; margin: 0 0 18px; padding: 0; font-size: 14px; font-weight: 600; }
-  .flow li { display: flex; align-items: center; } .flow li + li::before { content: ''; width: 34px; height: 2px; margin: 0 8px; background: var(--line); transition: background .3s; } .flow.live li + li::before { background: var(--green); }
-  .flow span { border: 1px solid var(--line); border-radius: 99px; padding: 5px 13px; background: var(--card); }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); background: var(--card); border: 1px solid var(--line); border-radius: 16px; margin-bottom: 20px; overflow: hidden; }
   .stats div { padding: 16px 20px; box-shadow: -1px 0 var(--line), 0 -1px var(--line); } .stats b { display: block; font-size: 28px; line-height: 1.2; letter-spacing: -.01em; }
   .grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
@@ -54,7 +52,7 @@
   .nowrap { white-space: nowrap; }
   .good { color: var(--green); } .bad-text { color: var(--red); } #problem:not(:empty) { background: var(--red-bg); border-radius: 10px; padding: 11px 15px; margin-bottom: 20px; }
   @media (prefers-reduced-motion: reduce) { *, .mark.wait, .board tr.new { animation: none !important; transition: none !important; } }
-  @media (max-width: 860px) { h1 { font-size: 28px; } .grid { grid-template-columns: minmax(0, 1fr); gap: 0; } form { grid-template-columns: 1fr 1fr; } .flow li + li::before { width: 14px; margin: 0 5px; } .flow span { padding: 4px 10px; } }
+  @media (max-width: 860px) { h1 { font-size: 28px; } .grid { grid-template-columns: minmax(0, 1fr); gap: 0; } form { grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
 <body>
@@ -62,12 +60,11 @@
   <div class="head">
     <div>
       <h1>Турнир на ставках</h1>
-      <p class="soft">1 очко за каждый полный 1 USD выигранной ставки. Страница отправляет события в RabbitMQ и показывает, что сделал сервис.</p>
+      <p class="soft">1 очко за каждый полный 1 USD выигранной ставки. Страница отправляет события в RabbitMQ и показывает, что сделал сервис. <a href="/how">Как это работает</a></p>
     </div>
     <div class="row"><button id="load">300 случайных ставок</button><a class="button" href="#ledger">Журнал событий</a></div>
   </div>
 
-  <ol class="flow" id="flow" aria-label="Путь события"><li><span>Событие</span></li><li><span>RabbitMQ</span></li><li><span>Сервис NestJS</span></li><li><span>PostgreSQL</span></li><li><span>Таблица лидеров</span></li></ol>
   <div class="stats">
     <div><b id="s-events">0</b><span class="soft">событий получено</span></div>
     <div><b id="s-bets">0</b><span class="soft">ставок</span></div>
@@ -366,7 +363,7 @@ function drawTable() {
   points = new Map(table.top.map((x) => [x.playerId, x.points]));
   // Go to the found row once, not on every update: the visitor may be scrolling.
   const view = JSON.stringify([me, sort, min, max]);
-  if (shown !== view) { shown = view; const row = $('top').querySelector('.me'); const box = $('top').closest('.board'); box.scrollTop = row ? row.offsetTop - box.clientHeight / 3 : 0; }
+  if (shown !== view) { const first = !shown; shown = view; const row = $('top').querySelector('.me'); const box = $('top').closest('.board'); box.scrollTop = row && !first ? row.offsetTop - box.clientHeight / 3 : 0; }
 }
 document.querySelectorAll('#sort button').forEach((b) => (b.onclick = () => {
   // The first click on points shows the biggest first.
@@ -376,14 +373,13 @@ document.querySelectorAll('#sort button').forEach((b) => (b.onclick = () => {
 $('min').oninput = $('max').oninput = drawTable;
 $('any').onclick = () => { $('min').value = $('max').value = ''; drawTable(); };
 
-let turn = 0; let before;
+let turn = 0;
 async function refresh() {
   const mine = ++turn; const me = $('me').value.trim();
   try {
     const [s, b] = await Promise.all([api('/demo/state'), board(me || '-')]);
     if (mine !== turn) return;
     $('s-bets').textContent = num(s.bets); $('s-back').textContent = num(s.rolledBack); $('s-dead').textContent = num(s.rejected); $('s-events').textContent = num(s.events); $('s-same2').textContent = num(s.ignored); $('s-players').textContent = num(s.players); $('s-sum').textContent = num(s.scorePoints);
-    $('flow').className = before && before !== s.events ? 'flow live' : 'flow'; before = s.events;
     const same = s.scorePoints === s.ledgerPoints;
     $('s-same').textContent = same ? 'очков ✓ равно журналу' : 'очков: не равно журналу'; $('s-same').className = `soft ${same ? 'good' : 'bad-text'}`;
     const cur = document.querySelector('select'); if (!cur.options.length) Object.keys(s.rates).forEach((r) => cur.add(new Option(r)));

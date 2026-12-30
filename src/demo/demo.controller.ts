@@ -46,6 +46,11 @@ export class DemoController implements OnModuleInit, OnModuleDestroy {
     res.sendFile(resolve('public/index.html'));
   }
 
+  @Get('how')
+  how(@Res() res: Response) {
+    res.sendFile(resolve('public/how.html'));
+  }
+
   @Post('demo/events')
   @HttpCode(202)
   async send(@Body('events') body: unknown) {
