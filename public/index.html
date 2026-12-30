@@ -21,7 +21,9 @@
   .button { border-radius: 10px; border: 1px solid var(--line); padding: 9px 14px; background: var(--raise); color: inherit; font-weight: 600; text-decoration: none; } .button:hover { border-color: var(--main-hi); }
   button.link { background: none; border: 0; padding: 0; font-weight: 500; color: var(--main-hi); text-align: left; overflow-wrap: anywhere; } button.link:hover { text-decoration: underline; }
   .tabs button[aria-pressed=true] { background: var(--main); border-color: var(--main); color: #fff; }
-  .filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; } .search { flex: 1 1 280px; position: relative; } .search input { width: 100%; height: 100%; min-height: 44px; font-size: 16px; } .search input::-webkit-search-cancel-button { display: none; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; } .search { flex: 1 1 280px; position: relative; } .search input { width: 100%; height: 100%; min-height: 44px; font-size: 16px; } .search input::-webkit-search-cancel-button { display: none; } #me::-webkit-search-cancel-button { cursor: pointer; }
+  .range { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; } .range input { width: 92px; padding: 7px 10px; font-size: 16px; } .range.on input { border-color: var(--gold); } .range button { padding: 7px 12px; border: 0; background: var(--gold); color: #241900; font-size: 15px; }
+  th button { white-space: nowrap; background: none; border: 0; border-radius: 4px; padding: 2px 0; font-weight: 500; color: inherit; } th button:hover:enabled { color: var(--ink); } th[aria-sort] button { color: var(--main-hi); font-weight: 600; } th[aria-sort] button::after { content: ' ↑'; } th[aria-sort=descending] button::after { content: ' ↓'; }
   .search.on input { border-color: var(--gold); padding-right: 132px; } #clear { position: absolute; right: 5px; top: 5px; bottom: 5px; padding: 0 13px; border: 0; border-radius: 7px; background: var(--gold); color: #241900; font-size: 15px; } #clear:hover { background: #ffd876; }
   .found { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; margin: 0 0 12px; } .found[hidden] { display: none; }
   .more { display: flex; gap: 12px; align-items: center; margin-top: 26px; } .plus { color: var(--green); font-weight: 700; } .minus { color: var(--red); font-weight: 700; }
@@ -42,7 +44,7 @@
   .mark.ok { background: var(--green); border-color: var(--green); color: #03170e; } .mark.bad { background: var(--red); border-color: var(--red); color: #2a0803; }
   @keyframes spin { to { transform: rotate(1turn); } } @keyframes flash { from { background: #2b2163; } }
   form { display: grid; grid-template-columns: 1.4fr .9fr 1fr 1fr; gap: 10px; } form label { font-size: 13px; color: var(--soft); min-width: 0; } form input, form select { width: 100%; height: 44px; font-size: 16px; color: var(--ink); margin-top: 3px; } form .row { grid-column: 1 / -1; }
-  .leaders { display: flex; flex-direction: column; } .board { flex: 1 1 420px; height: 0; min-height: 420px; overflow: auto; margin: 14px -22px -20px; border-radius: 0 0 16px 16px; scrollbar-color: #3a404b transparent; } table { width: 100%; border-collapse: collapse; }
+  .leaders { display: flex; flex-direction: column; } .board { position: relative; flex: 1 1 420px; height: 0; min-height: 420px; overflow: auto; margin: 14px -22px -20px; border-radius: 0 0 16px 16px; scrollbar-color: #3a404b transparent; } table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-size: 13px; color: var(--soft); font-weight: 500; position: sticky; top: 0; background: var(--card); } th, td { padding: 8px 22px; border-bottom: 1px solid var(--line); } td { overflow-wrap: anywhere; } .num { text-align: right; white-space: nowrap; }
   .board tbody tr { cursor: pointer; } .board tbody tr:hover { background: var(--raise); } .board tr.new { animation: flash 1.4s ease-out; } .board tr.me { background: #1d1747; font-weight: 600; box-shadow: inset 3px 0 var(--main-hi); }
   .p1 { color: var(--gold); font-weight: 700; } .p2 { color: var(--silver); font-weight: 700; } .p3 { color: var(--bronze); font-weight: 700; }
@@ -97,9 +99,10 @@
     </div>
     <section class="card leaders">
       <h2>Таблица лидеров: топ-100</h2>
-      <label class="soft">Игрок в заголовке X-Player-Id <input id="me" value="Анна Петрова" maxlength="128" style="width:100%;font-size:16px;margin-top:3px"></label>
-      <p class="me-box" id="place"></p>
-      <div class="board"><table><thead><tr><th>Место</th><th>Игрок</th><th class="num">Очки</th></tr></thead><tbody id="top"></tbody></table></div>
+      <label class="soft">Место или имя игрока (X-Player-Id) <input id="me" type="search" placeholder="Например, 15 или Анна Петрова" value="Анна Петрова" maxlength="128" style="width:100%;font-size:16px;margin-top:3px"></label>
+      <p class="me-box" id="place" role="status"></p>
+      <div class="range soft" id="range">Очки от <input id="min" type="number" min="0" inputmode="numeric" aria-label="Очки от"> до <input id="max" type="number" min="0" inputmode="numeric" aria-label="Очки до"> <button id="any" hidden>✕ Сбросить</button><span id="count" role="status"></span></div>
+      <div class="board"><table><thead><tr id="sort"><th><button data-key="position">Место</button></th><th><button data-key="playerId">Игрок</button></th><th class="num"><button data-key="points">Очки</button></th></tr></thead><tbody id="top"></tbody></table></div>
     </section>
   </div>
 
@@ -319,20 +322,72 @@ function draw() {
   $('more').hidden = end; $('shown').textContent = log.length ? `Показано: ${num(log.length)}` : text || kind !== 'all' ? 'Таких событий нет.' : 'Событий пока нет.';
 }
 
-let turn = 0; let before; let points = new Map();
+/** What to show for the text in the leaderboard field: a place, a player, or a part of a name. */
+function lookUp(text, { top, player }) {
+  const line = (x) => `${x.playerId}: ${num(x.position)} место, ${num(x.points)} очков`;
+  if (!text) return { hits: [], say: 'Введите место или имя игрока.' };
+  if (/^\d+$/.test(text) && !player.position) {
+    const place = Number(text);
+    // Equal players share a place: after two players on 14 comes 16, so 15 means the second of them.
+    const at = top[place - 1]?.position;
+    const hits = top.filter((x) => x.position === at);
+    if (hits.length) return { hits, say: hits.length === 1 ? line(hits[0]) : `${at} место делят ${hits.length}: ${hits.map((x) => x.playerId).join(', ')}. У каждого ${num(hits[0].points)} очков` };
+    return { hits, say: place > 100 ? 'По номеру видны места до 100. Ниже игрока можно найти по имени.' : `Места ${text} нет: в таблице игроков ${top.length}.` };
+  }
+  if (player.position) return { hits: [player], say: line(player) };
+  const part = text.toLowerCase(); const hits = top.filter((x) => x.playerId.toLowerCase().includes(part));
+  if (hits.length) return { hits, say: hits.length === 1 ? line(hits[0]) : `Найдено игроков: ${hits.length}` };
+  return { hits, say: `${text}: пока нет очков и места` };
+}
+
+/* The leaderboard table. Sorting and the points filter only change the view: places stay as the service gave them. */
+let table; let shown; let points = new Map();
+let sort = { key: 'position', down: false };
+const byName = new Intl.Collator('ru', { numeric: true });
+function drawTable() {
+  if (!table) return;
+  const me = $('me').value.trim(); const { hits, say } = lookUp(me, table);
+  const [min, max] = [$('min').value, $('max').value]; const on = min !== '' || max !== '';
+  const list = table.top.filter((x) => (min === '' || x.points >= Number(min)) && (max === '' || x.points <= Number(max)));
+  list.sort((a, b) => (sort.key === 'playerId' ? byName.compare(a.playerId, b.playerId) : a[sort.key] - b[sort.key]) * (sort.down ? -1 : 1) || a.position - b.position || byName.compare(a.playerId, b.playerId));
+
+  const lit = new Set(hits.map((x) => x.playerId));
+  const hidden = on && hits.length && !list.some((x) => lit.has(x.playerId));
+  $('place').textContent = say + (hidden ? ' (скрыто фильтром по очкам)' : '');
+  $('range').className = on ? 'range soft on' : 'range soft'; $('any').hidden = !on;
+  $('count').textContent = on ? `Показано: ${list.length} из ${table.top.length}` : '';
+  document.querySelectorAll('#sort button').forEach((b) => { const th = b.parentElement; if (b.dataset.key === sort.key) th.setAttribute('aria-sort', sort.down ? 'descending' : 'ascending'); else th.removeAttribute('aria-sort'); });
+
+  rows($('top'), list, (x, tr) => {
+    tr.className = `${lit.has(x.playerId) ? 'me' : ''} ${points.size && points.get(x.playerId) !== x.points ? 'new' : ''}`;
+    tr.onclick = () => { $('me').value = x.playerId; refresh(); };
+    return [[x.position, `p${x.position}`], [x.playerId], [num(x.points), 'num']];
+  });
+  points = new Map(table.top.map((x) => [x.playerId, x.points]));
+  // Go to the found row once, not on every update: the visitor may be scrolling.
+  const view = JSON.stringify([me, sort, min, max]);
+  if (shown !== view) { shown = view; const row = $('top').querySelector('.me'); const box = $('top').closest('.board'); box.scrollTop = row ? row.offsetTop - box.clientHeight / 3 : 0; }
+}
+document.querySelectorAll('#sort button').forEach((b) => (b.onclick = () => {
+  // The first click on points shows the biggest first.
+  sort = { key: b.dataset.key, down: sort.key === b.dataset.key ? !sort.down : b.dataset.key === 'points' };
+  drawTable();
+}));
+$('min').oninput = $('max').oninput = drawTable;
+$('any').onclick = () => { $('min').value = $('max').value = ''; drawTable(); };
+
+let turn = 0; let before;
 async function refresh() {
-  const mine = ++turn; const me = $('me').value.trim() || 'Анна Петрова';
+  const mine = ++turn; const me = $('me').value.trim();
   try {
-    const [s, b] = await Promise.all([api('/demo/state'), board(me)]);
+    const [s, b] = await Promise.all([api('/demo/state'), board(me || '-')]);
     if (mine !== turn) return;
     $('s-bets').textContent = num(s.bets); $('s-back').textContent = num(s.rolledBack); $('s-dead').textContent = num(s.rejected); $('s-events').textContent = num(s.events); $('s-same2').textContent = num(s.ignored); $('s-players').textContent = num(s.players); $('s-sum').textContent = num(s.scorePoints);
     $('flow').className = before && before !== s.events ? 'flow live' : 'flow'; before = s.events;
     const same = s.scorePoints === s.ledgerPoints;
     $('s-same').textContent = same ? 'очков ✓ равно журналу' : 'очков: не равно журналу'; $('s-same').className = `soft ${same ? 'good' : 'bad-text'}`;
     const cur = document.querySelector('select'); if (!cur.options.length) Object.keys(s.rates).forEach((r) => cur.add(new Option(r)));
-    $('place').textContent = b.player.position ? `${me}: ${b.player.position} место, ${num(b.player.points)} очков` : `${me}: пока нет очков и места`;
-    rows($('top'), b.top, (x, tr) => { tr.className = `${x.playerId === me ? 'me' : ''} ${points.size && points.get(x.playerId) !== x.points ? 'new' : ''}`; tr.onclick = () => { $('me').value = x.playerId; refresh(); }; return [[x.position, `p${x.position}`], [x.playerId], [num(x.points), 'num']]; });
-    points = new Map(b.top.map((x) => [x.playerId, x.points]));
+    table = b; drawTable();
     await loadNew();
     if ($('problem').dataset.net) { $('problem').textContent = ''; delete $('problem').dataset.net; }
   } catch (e) { if (mine === turn) { $('problem').textContent = e instanceof TypeError ? 'Нет связи с сервисом. Страница продолжает пробовать.' : e.message; $('problem').dataset.net = '1'; } }
