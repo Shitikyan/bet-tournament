@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Турнир на ставках</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
+<style>
+  :root { --bg: #f5f4ef; --card: #fff; --ink: #1c2321; --soft: #66706c; --line: #dfe1da; --green: #0b6e4f; --green-bg: #e3f1ea; --red: #b3321f; --red-bg: #fbe9e5; --gold: #b07d12; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  main { max-width: 1160px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; } h2 { font-size: 18px; margin: 0 0 12px; } p { margin: 0; }
+  .soft { color: var(--soft); font-size: 14px; }
+  .head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: end; margin-bottom: 22px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, input, select { font: inherit; border-radius: 8px; border: 1px solid var(--line); padding: 8px 12px; background: var(--card); color: inherit; min-width: 0; }
+  button { cursor: pointer; font-weight: 600; } button:hover { border-color: var(--green); } button:disabled { opacity: .55; cursor: default; }
+  button.main { background: var(--green); border-color: var(--green); color: #fff; }
+  :focus-visible { outline: 3px solid #7cc4a8; outline-offset: 1px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 20px; overflow: hidden; }
+  .stats div { padding: 14px 18px; box-shadow: -1px 0 var(--line), 0 -1px var(--line); } .stats b { display: block; font-size: 24px; line-height: 1.25; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; }
+  .checks { list-style: none; margin: 14px 0 0; padding: 0; }
+  .checks li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+  .checks button { font-size: 14px; padding: 5px 10px; }
+  .mark { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .mark.wait { border-color: var(--gold); border-right-color: transparent; animation: spin .8s linear infinite; }
+  .mark.ok { background: var(--green); border-color: var(--green); color: #fff; } .mark.bad { background: var(--red); border-color: var(--red); color: #fff; }
+  @keyframes spin { to { transform: rotate(1turn); } } @media (prefers-reduced-motion: reduce) { .mark.wait { animation: none; } }
+  form { display: grid; grid-template-columns: 1.4fr .8fr 1fr 1fr; gap: 10px; } form label { font-size: 13px; color: var(--soft); min-width: 0; } form input, form select { width: 100%; font-size: 16px; color: var(--ink); } form .row { grid-column: 1 / -1; }
+  .board { max-height: 520px; overflow: auto; margin: 12px -20px 0; } table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 13px; color: var(--soft); font-weight: 500; position: sticky; top: 0; background: var(--card); } th, td { padding: 7px 20px; border-bottom: 1px solid var(--line); } td { overflow-wrap: anywhere; } .num { text-align: right; white-space: nowrap; }
+  .board tbody tr { cursor: pointer; } .board tbody tr:hover { background: var(--bg); } .board tr.me { background: var(--green-bg); font-weight: 600; }
+  .me-box { background: var(--green-bg); border-radius: 8px; padding: 10px 14px; margin-top: 10px; }
+  .scroll { overflow-x: auto; margin: 0 -20px; } .off td { color: var(--soft); } .off .strike { text-decoration: line-through; }
+  .tag { font-size: 13px; border-radius: 6px; padding: 2px 8px; white-space: nowrap; background: var(--bg); } .tag.win { background: var(--green-bg); color: var(--green); } .tag.back { background: var(--red-bg); color: var(--red); }
+  .good { color: var(--green); } .bad-text { color: var(--red); }
+  .scroll table { min-width: 620px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } form { grid-template-columns: 1fr 1fr; } .scroll td, .scroll th { padding: 7px 10px; } .scroll td:first-child, .scroll th:first-child { padding-left: 20px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <div>
+      <h1>Турнир на ставках</h1>
+      <p class="soft">События идут через RabbitMQ, очки хранит PostgreSQL. 1 очко за каждый полный 1 USD выигранной ставки.</p>
+    </div>
+    <div class="row"><button id="load">300 случайных ставок</button><button id="reset">Очистить данные</button></div>
+  </div>
+
+  <div class="stats" aria-live="off">
+    <div><b id="s-bets">0</b><span class="soft">ставок</span></div>
+    <div><b id="s-back">0</b><span class="soft">отменено</span></div>
+    <div><b id="s-dead">0</b><span class="soft">ошибочных событий</span></div>
+    <div><b id="s-players">0</b><span class="soft">игроков с очками</span></div>
+    <div><b id="s-sum">0</b><span class="soft" id="s-same">очков всего</span></div>
+  </div>
+  <p id="problem" class="bad-text" role="alert"></p>
+
+  <div class="grid">
+    <div>
+      <section class="card">
+        <div class="head" style="margin:0"><div><h2 style="margin:0">Проверка сложных случаев</h2><p class="soft" id="summary" role="status">Каждая проверка отправляет настоящие события и сверяет очки.</p></div><button class="main" id="all">Проверить всё</button></div>
+        <ul class="checks" id="checks"></ul>
+      </section>
+      <section class="card">
+        <h2>Своя ставка</h2>
+        <form id="form">
+          <label>Игрок<input name="playerId" required maxlength="128" value="Анна"></label>
+          <label>Валюта<select name="currency"></select></label>
+          <label>Ставка<input name="stake" required inputmode="decimal" pattern="\d+(\.\d+)?" value="100"></label>
+          <label>Выплата<input name="winAmount" required inputmode="decimal" pattern="\d+(\.\d+)?" value="250"></label>
+          <div class="row"><button class="main">Отправить ставку</button><button type="button" id="again" disabled>Отправить ещё раз</button><button type="button" id="back" disabled>Отменить ставку</button></div>
+        </form>
+        <p class="soft" id="said" role="status" style="margin-top:10px"></p>
+      </section>
+    </div>
+    <section class="card">
+      <h2>Таблица лидеров</h2>
+      <label class="soft">Игрок в заголовке X-Player-Id <input id="me" value="Анна" maxlength="128" style="width:100%;font-size:16px"></label>
+      <p class="me-box" id="place"></p>
+      <div class="board"><table><thead><tr><th>Место</th><th>Игрок</th><th class="num">Очки</th></tr></thead><tbody id="top"></tbody></table></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Последние ставки</h2>
+    <div class="scroll"><table><thead><tr><th>Игрок</th><th class="num">Ставка</th><th class="num">Выплата</th><th>Статус</th><th class="num">Очки</th></tr></thead><tbody id="recent"></tbody></table></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const num = (n) => Number(n).toLocaleString('ru-RU');
+const rnd = () => Math.random().toString(36).slice(2, 8);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function api(path, options) {
+  const r = await fetch(path, options);
+  if (!r.ok) throw new Error((await r.json().catch(() => null))?.message ?? `Ошибка ${r.status}`);
+  return r.status === 204 ? null : r.json();
+}
+const post = (path, body = {}) => api(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+const send = (...events) => post('/demo/events', { events });
+const settled = (x) => ({ type: 'bet.settled', body: { betId: rnd() + rnd(), currency: 'USD', settledAt: new Date().toISOString(), ...x } });
+const rollback = (bet) => ({ type: 'bet.rollback', body: { betId: bet.body.betId } });
+// Header values are bytes, so a name in another alphabet is sent as UTF-8.
+const board = (player) => api('/leaderboard', { headers: { 'X-Player-Id': String.fromCharCode(...new TextEncoder().encode(player)) } });
+
+/* Each check uses a new player, so the result does not depend on other visitors. */
+const CHECKS = [
+  { name: 'Выигранная ставка', about: '100 USD: 100 очков', points: 100, run: (p) => send(settled({ playerId: p, stake: '100', winAmount: '250' })) },
+  { name: 'Другая валюта', about: '10.50 EUR по курсу 1.10 = 11.55 USD: 11 очков', points: 11, run: (p) => send(settled({ playerId: p, currency: 'EUR', stake: '10.50', winAmount: '21' })) },
+  { name: 'Проигрыш и возврат ставки', about: 'выплата 0 или равна ставке: 0 очков', points: 0, run: (p) => send(settled({ playerId: p, stake: '500', winAmount: '0' }), settled({ playerId: p, stake: '50', winAmount: '50' })) },
+  { name: 'Одно событие пришло 20 раз', about: 'очки начислены один раз: 70', points: 70, run: (p) => send(...Array(20).fill(settled({ playerId: p, stake: '70', winAmount: '140' }))) },
+  { name: 'Отмена ставки', about: '80 + 30, затем две отмены первой: 30 очков', points: 30, run: async (p) => { const bet = settled({ playerId: p, stake: '80', winAmount: '160' }); await send(bet, settled({ playerId: p, stake: '30', winAmount: '60' })); await sleep(300); await send(rollback(bet), rollback(bet)); } },
+  { name: 'Отмена пришла раньше ставки', about: 'ставка не даёт очков: 0', points: 0, run: async (p) => { const bet = settled({ playerId: p, stake: '900', winAmount: '1800' }); await send(rollback(bet)); await sleep(300); await send(bet); } },
+  { name: 'Ставка и отмена одновременно', about: '30 ставок по 10, 15 отменены сразу: 150 очков', points: 150, run: (p) => { const bets = Array.from({ length: 30 }, () => settled({ playerId: p, stake: '10', winAmount: '20' })); return send(...bets.flatMap((b, i) => (i % 2 ? [b, rollback(b)] : [b]))); } },
+  { name: 'Ошибочные события', about: 'битый JSON и валюта без курса уходят в отдельную очередь, остальные работают: 40', points: 40, dead: 2, run: (p) => send({ type: 'bet.settled', body: '{broken' }, settled({ playerId: p, currency: 'XXX', stake: '10', winAmount: '20' }), settled({ playerId: p, stake: '40', winAmount: '80' })) },
+];
+CHECKS.forEach((c) => {
+  const li = document.createElement('li');
+  li.innerHTML = `<span class="mark"></span><div><b>${c.name}</b><div class="soft">${c.about}</div></div><button>Проверить</button>`;
+  c.mark = li.querySelector('.mark'); c.note = li.querySelector('.soft'); c.button = li.querySelector('button');
+  c.button.onclick = () => busy(() => check(c));
+  $('checks').append(li);
+});
+
+async function check(c) {
+  c.mark.className = 'mark wait'; c.mark.textContent = ''; c.note.textContent = c.about;
+  let got;
+  try {
+    const player = `проверка-${rnd()}`;
+    const dead = (await api('/demo/state')).deadLetters;
+    await c.run(player);
+    await sleep(700); // Extra time, so a wrong late change would be seen too.
+    let ok = false;
+    for (let i = 0; i < 25 && !ok; i++) {
+      got = (await board(player)).player.points;
+      ok = got === c.points && (!c.dead || (await api('/demo/state')).deadLetters >= dead + c.dead);
+      if (!ok) await sleep(200);
+    }
+    c.mark.className = `mark ${ok ? 'ok' : 'bad'}`; c.mark.textContent = ok ? '✓' : '✕';
+    if (!ok) c.note.textContent = `${c.about}. Получено: ${got}`;
+    return ok;
+  } catch (e) {
+    c.mark.className = 'mark bad'; c.mark.textContent = '✕'; c.note.textContent = `${c.about}. ${e.message}`;
+    return false;
+  }
+}
+
+async function busy(job) {
+  const buttons = [...document.querySelectorAll('#checks button, #all, #load, #reset')];
+  buttons.forEach((b) => (b.disabled = true)); $('problem').textContent = '';
+  try { await job(); } catch (e) { $('problem').textContent = e.message; }
+  buttons.forEach((b) => (b.disabled = false));
+  await refresh();
+}
+
+$('all').onclick = () => busy(async () => {
+  CHECKS.forEach((c) => { c.mark.className = 'mark'; c.mark.textContent = ''; });
+  let ok = 0;
+  for (const c of CHECKS) { $('summary').textContent = `Проверяю: ${c.name}`; if (await check(c)) ok++; }
+  $('summary').innerHTML = `<b class="${ok === CHECKS.length ? 'good' : 'bad-text'}">Успешно: ${ok} из ${CHECKS.length}</b>`;
+});
+$('load').onclick = () => busy(() => {
+  const names = ['Анна', 'Борис', 'Вера', 'Глеб', 'Дина', 'Егор', 'Жанна', 'Захар', 'Ирина', 'Кирилл', 'Лена', 'Марк'];
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  return send(...Array.from({ length: 300 }, () => {
+    const stake = (Math.random() * 100).toFixed(2);
+    const n = Math.floor(Math.random() * 12);
+    return settled({ playerId: pick(names) + (n ? `-${n}` : ''), currency: pick(['USD', 'EUR', 'GBP']), stake, winAmount: Math.random() < 0.5 ? '0' : (stake * 2).toFixed(2) });
+  }));
+});
+$('reset').onclick = () => busy(() => post('/demo/reset'));
+
+let last;
+const say = async (text, ...events) => { try { await send(...events); $('said').textContent = text; await sleep(300); await refresh(); } catch (e) { $('said').textContent = e.message; } };
+$('form').onsubmit = (e) => {
+  e.preventDefault();
+  last = settled(Object.fromEntries(new FormData(e.target)));
+  $('again').disabled = $('back').disabled = false; $('me').value = last.body.playerId;
+  say('Ставка отправлена.', last);
+};
+$('again').onclick = () => say('То же событие отправлено ещё раз. Очки должны остаться прежними.', last);
+$('back').onclick = () => say('Отмена отправлена. Очки этой ставки сняты.', rollback(last));
+$('me').oninput = () => refresh();
+
+function rows(body, list, make) {
+  body.replaceChildren(...list.map((x) => {
+    const tr = document.createElement('tr');
+    for (const [text, cls, tag] of make(x, tr)) {
+      const td = tr.insertCell(); td.className = cls ?? '';
+      const at = tag ? td.appendChild(document.createElement('span')) : td;
+      if (tag) at.className = `tag ${tag}`;
+      at.textContent = text; // Never innerHTML: names come from other visitors.
+    }
+    return tr;
+  }));
+}
+
+let turn = 0;
+async function refresh() {
+  const mine = ++turn; const me = $('me').value.trim() || 'Анна';
+  try {
+    const [s, b] = await Promise.all([api('/demo/state'), board(me)]);
+    if (mine !== turn) return;
+    $('s-bets').textContent = num(s.bets); $('s-back').textContent = num(s.rolledBack); $('s-dead').textContent = num(s.deadLetters); $('s-players').textContent = num(s.players); $('s-sum').textContent = num(s.scorePoints);
+    const same = s.scorePoints === s.betPoints;
+    $('s-same').textContent = same ? 'очков всего ✓ сходится' : 'очков: сумма не сходится'; $('s-same').className = `soft ${same ? 'good' : 'bad-text'}`;
+    const cur = document.querySelector('select'); if (!cur.options.length) Object.keys(s.rates).forEach((r) => cur.add(new Option(r)));
+    $('place').textContent = b.player.position ? `${me}: ${b.player.position} место, ${num(b.player.points)} очков` : `${me}: пока нет очков и места`;
+    rows($('top'), b.top, (x, tr) => { if (x.playerId === me) tr.className = 'me'; tr.onclick = () => { $('me').value = x.playerId; refresh(); }; return [[x.position], [x.playerId], [num(x.points), 'num']]; });
+    rows($('recent'), s.recent, (x, tr) => {
+      const back = x.status === 'rolled_back'; tr.className = back ? 'off' : '';
+      if (!x.playerId) return [['отмена без ставки'], ['', 'num'], ['', 'num'], ['ждём ставку', '', 'back'], ['0', 'num']];
+      return [[x.playerId], [`${x.stake} ${x.currency}`, 'num'], [`${x.winAmount} ${x.currency}`, 'num'], back ? ['отменена', '', 'back'] : Number(x.winAmount) > Number(x.stake) ? ['выиграла', '', 'win'] : ['без выигрыша', '', 'none'], [num(x.points), `num ${back ? 'strike' : ''}`]];
+    });
+    if ($('problem').dataset.net) { $('problem').textContent = ''; delete $('problem').dataset.net; }
+  } catch (e) { if (mine === turn) { $('problem').textContent = `Нет связи с сервисом: ${e.message}`; $('problem').dataset.net = '1'; } }
+}
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 1500);
+</script>
+</body>
+</html>

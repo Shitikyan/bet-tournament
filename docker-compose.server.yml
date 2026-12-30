@@ -1,0 +1,22 @@
+# The public demo: docker compose -f docker-compose.yml -f docker-compose.server.yml up -d --build --wait
+# Only the service has a port, and only for the web server on the same machine.
+services:
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+    mem_limit: 256m
+    volumes: ['postgres:/var/lib/postgresql/data']
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    hostname: rabbitmq
+    ports: !reset []
+    restart: unless-stopped
+    mem_limit: 384m
+    volumes: ['rabbitmq:/var/lib/rabbitmq']
+  app:
+    ports: !override ['127.0.0.1:8810:3000']
+    restart: unless-stopped
+    mem_limit: 256m
+volumes:
+  postgres:
+  rabbitmq:

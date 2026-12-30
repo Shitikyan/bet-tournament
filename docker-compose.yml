@@ -15,6 +15,7 @@ services:
     environment:
       DATABASE_URL: postgres://tournament:tournament@postgres:5432/tournament
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      DEMO: ${DEMO:-true}
       TOURNAMENT_START: ${TOURNAMENT_START:-}
       TOURNAMENT_END: ${TOURNAMENT_END:-}
     ports: ['3000:3000']

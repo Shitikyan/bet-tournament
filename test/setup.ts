@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { get } from 'node:http';
+import type { Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Client } from 'pg';
 import { AppModule } from '../src/app.module';
@@ -10,7 +11,7 @@ import type { BetSettled } from '../src/events';
 const { DATABASE_URL = 'postgres://tournament:tournament@localhost:15432/tournament', RABBITMQ_URL = 'amqp://guest:guest@localhost:5672', RABBITMQ_API = 'http://localhost:15672' } = process.env;
 
 /** Starts the real service with its own empty database and RabbitMQ vhost, so tests never touch your data. */
-export async function startApp(env: Record<string, string> = {}) {
+export async function startApp(env: Record<string, string> = {}, module: Type = AppModule) {
   const name = `test_${randomUUID().slice(0, 8)}`;
   const admin = new Client({ connectionString: DATABASE_URL });
   await admin.connect();
@@ -20,7 +21,7 @@ export async function startApp(env: Record<string, string> = {}) {
   const db = new URL(DATABASE_URL);
   db.pathname = `/${name}`;
   Object.assign(process.env, { TOURNAMENT_START: '', TOURNAMENT_END: '', ...env, DATABASE_URL: db.href, RABBITMQ_URL: `${RABBITMQ_URL}/${name}` });
-  const app = (await Test.createTestingModule({ imports: [AppModule] }).compile()).createNestApplication();
+  const app = (await Test.createTestingModule({ imports: [module] }).compile()).createNestApplication();
   app.useLogger(false);
   await app.listen(0);
 

@@ -20,6 +20,7 @@ npm run produce                                 # пример событий с
 | `src/scoring.service.ts` | Правило очков, начисление и отмена |
 | `src/leaderboard.controller.ts` | `GET /leaderboard` |
 | `src/schema.ts` | Таблицы |
+| `src/demo/`, `public/` | Демо-страница, только при `DEMO=true`. Логика сервиса от неё не зависит |
 | `src/rabbit.ts` | Exchange и очереди, общие для сервиса, продюсера и тестов |
 
 ## Правила, которые нельзя нарушать

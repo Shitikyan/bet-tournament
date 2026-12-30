@@ -8,5 +8,6 @@ import { ScoringService } from './scoring.service';
 @Module({
   controllers: [LeaderboardController],
   providers: [{ provide: CONFIG, useFactory: () => loadConfig() }, Database, ScoringService, BetsConsumer],
+  exports: [CONFIG, Database],
 })
 export class AppModule {}
