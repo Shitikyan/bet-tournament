@@ -4,42 +4,47 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
 <title>Турнир на ставках</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
 <style>
-  :root { --bg: #f5f4ef; --card: #fff; --ink: #1c2321; --soft: #66706c; --line: #dfe1da; --green: #0b6e4f; --green-bg: #e3f1ea; --red: #b3321f; --red-bg: #fbe9e5; --gold: #b07d12; }
+  :root { color-scheme: dark; --bg: #000; --card: #0f1115; --raise: #181b21; --ink: #f4f5f7; --soft: #9aa2af; --line: #262a32; --main: #6d4aff; --main-hi: #a897ff; --green: #3ddc97; --green-bg: #0c2a1e; --red: #ff7a6b; --red-bg: #33130f; --gold: #ffc94d; --silver: #cfd6e0; --bronze: #e39a63; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-  main { max-width: 1160px; margin: 0 auto; padding: 32px 20px 60px; }
-  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; } h2 { font-size: 18px; margin: 0 0 12px; } p { margin: 0; }
+  body { margin: 0; background: radial-gradient(900px 420px at 15% -120px, #24175c 0, transparent 70%), radial-gradient(800px 380px at 90% -140px, #0b3d2c 0, transparent 70%), var(--bg); background-repeat: no-repeat; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  main { max-width: 1180px; margin: 0 auto; padding: 36px 20px 60px; }
+  h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 8px; } h2 { font-size: 18px; margin: 0 0 12px; } p { margin: 0; }
   .soft { color: var(--soft); font-size: 14px; }
-  .head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: end; margin-bottom: 22px; }
+  .head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: end; margin-bottom: 24px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  button, input, select { font: inherit; border-radius: 8px; border: 1px solid var(--line); padding: 8px 12px; background: var(--card); color: inherit; min-width: 0; }
-  button { cursor: pointer; font-weight: 600; } button:hover { border-color: var(--green); } button:disabled { opacity: .55; cursor: default; }
-  button.main { background: var(--green); border-color: var(--green); color: #fff; }
-  :focus-visible { outline: 3px solid #7cc4a8; outline-offset: 1px; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 20px; overflow: hidden; }
-  .stats div { padding: 14px 18px; box-shadow: -1px 0 var(--line), 0 -1px var(--line); } .stats b { display: block; font-size: 24px; line-height: 1.25; }
-  .grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; }
-  .checks { list-style: none; margin: 14px 0 0; padding: 0; }
-  .checks li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
-  .checks button { font-size: 14px; padding: 5px 10px; }
-  .mark { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  button, input, select { font: inherit; border-radius: 10px; border: 1px solid var(--line); padding: 9px 14px; background: var(--raise); color: inherit; min-width: 0; }
+  button { cursor: pointer; font-weight: 600; transition: border-color .15s, background .15s; } button:hover:enabled { border-color: var(--main-hi); } button:disabled { opacity: .45; cursor: default; }
+  button.main { background: var(--main); border-color: var(--main); color: #fff; } button.main:hover:enabled { background: #7d5dff; }
+  :focus-visible { outline: 2px solid var(--main-hi); outline-offset: 2px; }
+  .flow { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 0; margin: 0 0 18px; padding: 0; font-size: 14px; font-weight: 600; }
+  .flow li { display: flex; align-items: center; } .flow li + li::before { content: ''; width: 34px; height: 2px; margin: 0 8px; background: var(--line); transition: background .3s; } .flow.live li + li::before { background: var(--green); }
+  .flow span { border: 1px solid var(--line); border-radius: 99px; padding: 5px 13px; background: var(--card); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); background: var(--card); border: 1px solid var(--line); border-radius: 16px; margin-bottom: 20px; overflow: hidden; }
+  .stats div { padding: 16px 20px; box-shadow: -1px 0 var(--line), 0 -1px var(--line); } .stats b { display: block; font-size: 28px; line-height: 1.2; letter-spacing: -.01em; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; margin-bottom: 20px; }
+  .checks { list-style: none; margin: 16px 0 0; padding: 0; }
+  .checks li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); } .checks li:last-child { padding-bottom: 0; }
+  .checks b { font-weight: 600; } .checks button { font-size: 14px; padding: 5px 11px; }
+  .mark { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #3a404b; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
   .mark.wait { border-color: var(--gold); border-right-color: transparent; animation: spin .8s linear infinite; }
-  .mark.ok { background: var(--green); border-color: var(--green); color: #fff; } .mark.bad { background: var(--red); border-color: var(--red); color: #fff; }
-  @keyframes spin { to { transform: rotate(1turn); } } @media (prefers-reduced-motion: reduce) { .mark.wait { animation: none; } }
-  form { display: grid; grid-template-columns: 1.4fr .8fr 1fr 1fr; gap: 10px; } form label { font-size: 13px; color: var(--soft); min-width: 0; } form input, form select { width: 100%; font-size: 16px; color: var(--ink); } form .row { grid-column: 1 / -1; }
-  .board { max-height: 520px; overflow: auto; margin: 12px -20px 0; } table { width: 100%; border-collapse: collapse; }
-  th { text-align: left; font-size: 13px; color: var(--soft); font-weight: 500; position: sticky; top: 0; background: var(--card); } th, td { padding: 7px 20px; border-bottom: 1px solid var(--line); } td { overflow-wrap: anywhere; } .num { text-align: right; white-space: nowrap; }
-  .board tbody tr { cursor: pointer; } .board tbody tr:hover { background: var(--bg); } .board tr.me { background: var(--green-bg); font-weight: 600; }
-  .me-box { background: var(--green-bg); border-radius: 8px; padding: 10px 14px; margin-top: 10px; }
-  .scroll { overflow-x: auto; margin: 0 -20px; } .off td { color: var(--soft); } .off .strike { text-decoration: line-through; }
-  .tag { font-size: 13px; border-radius: 6px; padding: 2px 8px; white-space: nowrap; background: var(--bg); } .tag.win { background: var(--green-bg); color: var(--green); } .tag.back { background: var(--red-bg); color: var(--red); }
-  .good { color: var(--green); } .bad-text { color: var(--red); }
-  .scroll table { min-width: 620px; }
-  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } form { grid-template-columns: 1fr 1fr; } .scroll td, .scroll th { padding: 7px 10px; } .scroll td:first-child, .scroll th:first-child { padding-left: 20px; } }
+  .mark.ok { background: var(--green); border-color: var(--green); color: #03170e; } .mark.bad { background: var(--red); border-color: var(--red); color: #2a0803; }
+  @keyframes spin { to { transform: rotate(1turn); } } @keyframes flash { from { background: #2b2163; } }
+  form { display: grid; grid-template-columns: 1.4fr .9fr 1fr 1fr; gap: 10px; } form label { font-size: 13px; color: var(--soft); min-width: 0; } form input, form select { width: 100%; height: 44px; font-size: 16px; color: var(--ink); margin-top: 3px; } form .row { grid-column: 1 / -1; }
+  .leaders { display: flex; flex-direction: column; } .board { flex: 1 1 420px; height: 0; min-height: 420px; overflow: auto; margin: 14px -22px -20px; border-radius: 0 0 16px 16px; scrollbar-color: #3a404b transparent; } table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 13px; color: var(--soft); font-weight: 500; position: sticky; top: 0; background: var(--card); } th, td { padding: 8px 22px; border-bottom: 1px solid var(--line); } td { overflow-wrap: anywhere; } .num { text-align: right; white-space: nowrap; }
+  .board tbody tr { cursor: pointer; } .board tbody tr:hover { background: var(--raise); } .board tr.new { animation: flash 1.4s ease-out; } .board tr.me { background: #1d1747; font-weight: 600; box-shadow: inset 3px 0 var(--main-hi); }
+  .p1 { color: var(--gold); font-weight: 700; } .p2 { color: var(--silver); font-weight: 700; } .p3 { color: var(--bronze); font-weight: 700; }
+  .me-box { background: #1d1747; border-radius: 10px; padding: 11px 15px; margin-top: 10px; overflow-wrap: anywhere; }
+  .scroll { overflow-x: auto; margin: 0 -22px -12px; } .scroll table { min-width: 620px; } .scroll tr:last-child td { border: 0; } .off td { color: var(--soft); } .off .strike { text-decoration: line-through; }
+  .tag { font-size: 13px; border-radius: 6px; padding: 2px 9px; white-space: nowrap; background: var(--raise); color: var(--soft); } .tag.win { background: var(--green-bg); color: var(--green); } .tag.back { background: var(--red-bg); color: var(--red); }
+  .good { color: var(--green); } .bad-text { color: var(--red); } #problem:not(:empty) { background: var(--red-bg); border-radius: 10px; padding: 11px 15px; margin-bottom: 20px; }
+  @media (prefers-reduced-motion: reduce) { *, .mark.wait, .board tr.new { animation: none !important; transition: none !important; } }
+  @media (max-width: 860px) { h1 { font-size: 28px; } .grid { grid-template-columns: minmax(0, 1fr); gap: 0; } form { grid-template-columns: 1fr 1fr; } .flow li + li::before { width: 14px; margin: 0 5px; } .flow span { padding: 4px 10px; } }
 </style>
 </head>
 <body>
@@ -47,12 +52,13 @@
   <div class="head">
     <div>
       <h1>Турнир на ставках</h1>
-      <p class="soft">События идут через RabbitMQ, очки хранит PostgreSQL. 1 очко за каждый полный 1 USD выигранной ставки.</p>
+      <p class="soft">1 очко за каждый полный 1 USD выигранной ставки. Страница отправляет события в RabbitMQ и показывает, что сделал сервис.</p>
     </div>
     <div class="row"><button id="load">300 случайных ставок</button><button id="reset">Очистить данные</button></div>
   </div>
 
-  <div class="stats" aria-live="off">
+  <ol class="flow" id="flow" aria-label="Путь события"><li><span>Событие</span></li><li><span>RabbitMQ</span></li><li><span>Сервис NestJS</span></li><li><span>PostgreSQL</span></li><li><span>Таблица лидеров</span></li></ol>
+  <div class="stats">
     <div><b id="s-bets">0</b><span class="soft">ставок</span></div>
     <div><b id="s-back">0</b><span class="soft">отменено</span></div>
     <div><b id="s-dead">0</b><span class="soft">ошибочных событий</span></div>
@@ -72,16 +78,16 @@
         <form id="form">
           <label>Игрок<input name="playerId" required maxlength="128" value="Анна"></label>
           <label>Валюта<select name="currency"></select></label>
-          <label>Ставка<input name="stake" required inputmode="decimal" pattern="\d+(\.\d+)?" value="100"></label>
-          <label>Выплата<input name="winAmount" required inputmode="decimal" pattern="\d+(\.\d+)?" value="250"></label>
+          <label>Ставка<input name="stake" required inputmode="decimal" pattern="\s*\d+([.,]\d+)?\s*" title="Число, например 10.50" value="100"></label>
+          <label>Выплата<input name="winAmount" required inputmode="decimal" pattern="\s*\d+([.,]\d+)?\s*" title="Число, например 10.50" value="250"></label>
           <div class="row"><button class="main">Отправить ставку</button><button type="button" id="again" disabled>Отправить ещё раз</button><button type="button" id="back" disabled>Отменить ставку</button></div>
         </form>
         <p class="soft" id="said" role="status" style="margin-top:10px"></p>
       </section>
     </div>
-    <section class="card">
-      <h2>Таблица лидеров</h2>
-      <label class="soft">Игрок в заголовке X-Player-Id <input id="me" value="Анна" maxlength="128" style="width:100%;font-size:16px"></label>
+    <section class="card leaders">
+      <h2>Таблица лидеров: топ-100</h2>
+      <label class="soft">Игрок в заголовке X-Player-Id <input id="me" value="Анна" maxlength="128" style="width:100%;font-size:16px;margin-top:3px"></label>
       <p class="me-box" id="place"></p>
       <div class="board"><table><thead><tr><th>Место</th><th>Игрок</th><th class="num">Очки</th></tr></thead><tbody id="top"></tbody></table></div>
     </section>
@@ -98,9 +104,10 @@ const num = (n) => Number(n).toLocaleString('ru-RU');
 const rnd = () => Math.random().toString(36).slice(2, 8);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const PROBLEMS = { 429: 'Демо заполнено: нажмите «Очистить данные».', 502: 'Сервис перезапускается, подождите несколько секунд.', 503: 'Слишком много запросов, подождите несколько секунд.' };
 async function api(path, options) {
   const r = await fetch(path, options);
-  if (!r.ok) throw new Error((await r.json().catch(() => null))?.message ?? `Ошибка ${r.status}`);
+  if (!r.ok) throw new Error(PROBLEMS[r.status] ?? `Ошибка ${r.status}`);
   return r.status === 204 ? null : r.json();
 }
 const post = (path, body = {}) => api(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -119,7 +126,14 @@ const CHECKS = [
   { name: 'Отмена ставки', about: '80 + 30, затем две отмены первой: 30 очков', points: 30, run: async (p) => { const bet = settled({ playerId: p, stake: '80', winAmount: '160' }); await send(bet, settled({ playerId: p, stake: '30', winAmount: '60' })); await sleep(300); await send(rollback(bet), rollback(bet)); } },
   { name: 'Отмена пришла раньше ставки', about: 'ставка не даёт очков: 0', points: 0, run: async (p) => { const bet = settled({ playerId: p, stake: '900', winAmount: '1800' }); await send(rollback(bet)); await sleep(300); await send(bet); } },
   { name: 'Ставка и отмена одновременно', about: '30 ставок по 10, 15 отменены сразу: 150 очков', points: 150, run: (p) => { const bets = Array.from({ length: 30 }, () => settled({ playerId: p, stake: '10', winAmount: '20' })); return send(...bets.flatMap((b, i) => (i % 2 ? [b, rollback(b)] : [b]))); } },
-  { name: 'Ошибочные события', about: 'битый JSON и валюта без курса уходят в отдельную очередь, остальные работают: 40', points: 40, dead: 2, run: (p) => send({ type: 'bet.settled', body: '{broken' }, settled({ playerId: p, currency: 'XXX', stake: '10', winAmount: '20' }), settled({ playerId: p, stake: '40', winAmount: '80' })) },
+  { name: '250 ставок одного игрока сразу', about: 'ни одна не потеряна: 250 очков', points: 250, run: (p) => send(...Array.from({ length: 250 }, () => settled({ playerId: p, stake: '1', winAmount: '2' }))) },
+  { name: 'Точные деньги', about: '10.9999999999999999 USD не округляется вверх: 10 очков', points: 10, run: (p) => send(settled({ playerId: p, stake: '10.9999999999999999', winAmount: '30' })) },
+  { name: 'Ошибочные события', about: 'битый JSON, валюта без курса, минус и текст вместо суммы уходят в отдельную очередь, остальные работают: 40 очков', points: 40, dead: 4, run: (p) => send({ type: 'bet.settled', body: '{broken' }, settled({ playerId: p, currency: 'XXX', stake: '10', winAmount: '20' }), settled({ playerId: p, stake: '-10', winAmount: '20' }), settled({ playerId: p, stake: 'много', winAmount: '20' }), settled({ playerId: p, stake: '40', winAmount: '80' })) },
+  { name: 'Одинаковые очки', about: 'у двух игроков по 55 очков: одно место', points: 55, run: (p) => send(settled({ playerId: p, stake: '55', winAmount: '99' }), settled({ playerId: `${p}-2`, stake: '55', winAmount: '99' })),
+    also: async (p) => { const [a, b] = await Promise.all([board(p), board(`${p}-2`)]); return a.player.position !== null && a.player.position === b.player.position; } },
+  { name: 'Игрок ниже топ-100', about: 'в таблице 100 строк, но своё место игрок видит', points: 1, run: (p) => send(settled({ playerId: p, stake: '1', winAmount: '2' }), ...Array.from({ length: 110 }, (_, i) => settled({ playerId: `участник-${i + 1}`, stake: String(2 + i % 40), winAmount: '100' }))),
+    also: async (p) => { const b = await board(p); return b.top.length === 100 && b.player.position > 100 && !b.top.some((x) => x.playerId === p); } },
+  { name: 'Запрос без X-Player-Id', about: 'понятная ошибка 400, а не чужое место', run: async () => { const r = await fetch('/leaderboard'); if (r.status !== 400) throw new Error(`Получен ответ ${r.status}`); } },
 ];
 CHECKS.forEach((c) => {
   const li = document.createElement('li');
@@ -136,15 +150,15 @@ async function check(c) {
     const player = `проверка-${rnd()}`;
     const dead = (await api('/demo/state')).deadLetters;
     await c.run(player);
-    await sleep(700); // Extra time, so a wrong late change would be seen too.
-    let ok = false;
+    if (c.points !== undefined) await sleep(700); // Extra time, so a wrong late change would be seen too.
+    let ok = c.points === undefined;
     for (let i = 0; i < 25 && !ok; i++) {
       got = (await board(player)).player.points;
-      ok = got === c.points && (!c.dead || (await api('/demo/state')).deadLetters >= dead + c.dead);
+      ok = got === c.points && (!c.also || (await c.also(player))) && (!c.dead || (await api('/demo/state')).deadLetters >= dead + c.dead);
       if (!ok) await sleep(200);
     }
     c.mark.className = `mark ${ok ? 'ok' : 'bad'}`; c.mark.textContent = ok ? '✓' : '✕';
-    if (!ok) c.note.textContent = `${c.about}. Получено: ${got}`;
+    if (!ok) c.note.textContent = `${c.about}. Получено очков: ${got}`;
     return ok;
   } catch (e) {
     c.mark.className = 'mark bad'; c.mark.textContent = '✕'; c.note.textContent = `${c.about}. ${e.message}`;
@@ -178,14 +192,27 @@ $('load').onclick = () => busy(() => {
 $('reset').onclick = () => busy(() => post('/demo/reset'));
 
 let last;
-const say = async (text, ...events) => { try { await send(...events); $('said').textContent = text; await sleep(300); await refresh(); } catch (e) { $('said').textContent = e.message; } };
-$('form').onsubmit = (e) => {
-  e.preventDefault();
-  last = settled(Object.fromEntries(new FormData(e.target)));
-  $('again').disabled = $('back').disabled = false; $('me').value = last.body.playerId;
-  say('Ставка отправлена.', last);
+const say = async (text, ...events) => {
+  try { await send(...events); $('said').textContent = text; await sleep(300); await refresh(); return true; } catch (e) { $('said').textContent = e.message; return false; }
 };
-$('again').onclick = () => say('То же событие отправлено ещё раз. Очки должны остаться прежними.', last);
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = Object.fromEntries([...new FormData(e.target)].map(([k, v]) => [k, v.trim()]));
+  if (!f.playerId) { $('said').textContent = 'Напишите имя игрока.'; return; }
+  const bet = settled({ ...f, stake: f.stake.replace(',', '.'), winAmount: f.winAmount.replace(',', '.') });
+  const { deadLetters } = await api('/demo/state').catch(() => ({}));
+  $('me').value = f.playerId;
+  if (!(await say('Ставка отправлена.', bet))) return;
+  last = bet; $('again').disabled = $('back').disabled = false;
+  for (let i = 0; i < 10; i++) {
+    const s = await api('/demo/state').catch(() => null);
+    const saved = s?.recent.find((x) => x.betId === bet.body.betId);
+    if (saved) { $('said').textContent = saved.points ? `Ставка обработана: +${num(saved.points)} очков.` : 'Ставка обработана: 0 очков, потому что она не выиграла или меньше 1 USD.'; return; }
+    if (s?.deadLetters > deadLetters) { $('said').textContent = 'Событие отклонено и лежит в очереди ошибочных: проверьте сумму.'; return; }
+    await sleep(300);
+  }
+};
+$('again').onclick = () => say('То же событие отправлено ещё раз. Очки не должны измениться.', last);
 $('back').onclick = () => say('Отмена отправлена. Очки этой ставки сняты.', rollback(last));
 $('me').oninput = () => refresh();
 
@@ -202,27 +229,30 @@ function rows(body, list, make) {
   }));
 }
 
-let turn = 0;
+let turn = 0; let before; let points = new Map();
 async function refresh() {
   const mine = ++turn; const me = $('me').value.trim() || 'Анна';
   try {
     const [s, b] = await Promise.all([api('/demo/state'), board(me)]);
     if (mine !== turn) return;
     $('s-bets').textContent = num(s.bets); $('s-back').textContent = num(s.rolledBack); $('s-dead').textContent = num(s.deadLetters); $('s-players').textContent = num(s.players); $('s-sum').textContent = num(s.scorePoints);
+    $('flow').className = before && before !== `${s.bets} ${s.rolledBack} ${s.deadLetters}` ? 'flow live' : 'flow'; before = `${s.bets} ${s.rolledBack} ${s.deadLetters}`;
     const same = s.scorePoints === s.betPoints;
     $('s-same').textContent = same ? 'очков всего ✓ сходится' : 'очков: сумма не сходится'; $('s-same').className = `soft ${same ? 'good' : 'bad-text'}`;
     const cur = document.querySelector('select'); if (!cur.options.length) Object.keys(s.rates).forEach((r) => cur.add(new Option(r)));
     $('place').textContent = b.player.position ? `${me}: ${b.player.position} место, ${num(b.player.points)} очков` : `${me}: пока нет очков и места`;
-    rows($('top'), b.top, (x, tr) => { if (x.playerId === me) tr.className = 'me'; tr.onclick = () => { $('me').value = x.playerId; refresh(); }; return [[x.position], [x.playerId], [num(x.points), 'num']]; });
+    rows($('top'), b.top, (x, tr) => { tr.className = `${x.playerId === me ? 'me' : ''} ${points.size && points.get(x.playerId) !== x.points ? 'new' : ''}`; tr.onclick = () => { $('me').value = x.playerId; refresh(); }; return [[x.position, `p${x.position}`], [x.playerId], [num(x.points), 'num']]; });
+    points = new Map(b.top.map((x) => [x.playerId, x.points]));
     rows($('recent'), s.recent, (x, tr) => {
       const back = x.status === 'rolled_back'; tr.className = back ? 'off' : '';
       if (!x.playerId) return [['отмена без ставки'], ['', 'num'], ['', 'num'], ['ждём ставку', '', 'back'], ['0', 'num']];
       return [[x.playerId], [`${x.stake} ${x.currency}`, 'num'], [`${x.winAmount} ${x.currency}`, 'num'], back ? ['отменена', '', 'back'] : Number(x.winAmount) > Number(x.stake) ? ['выиграла', '', 'win'] : ['без выигрыша', '', 'none'], [num(x.points), `num ${back ? 'strike' : ''}`]];
     });
     if ($('problem').dataset.net) { $('problem').textContent = ''; delete $('problem').dataset.net; }
-  } catch (e) { if (mine === turn) { $('problem').textContent = `Нет связи с сервисом: ${e.message}`; $('problem').dataset.net = '1'; } }
+  } catch (e) { if (mine === turn) { $('problem').textContent = e instanceof TypeError ? 'Нет связи с сервисом. Страница продолжает пробовать.' : e.message; $('problem').dataset.net = '1'; } }
 }
 refresh();
+document.onvisibilitychange = () => { if (!document.hidden) refresh(); };
 setInterval(() => { if (!document.hidden) refresh(); }, 1500);
 </script>
 </body>
