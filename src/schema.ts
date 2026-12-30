@@ -22,5 +22,19 @@ export const SCHEMA = `
     player_id text primary key,
     points    bigint not null
   );
+  -- The ledger: one new row for every received event, also a repeated or a rejected one. Rows never change.
+  -- The sum of points here always equals player_scores.
+  create table if not exists bet_history (
+    id          bigint generated always as identity primary key,
+    received_at timestamptz not null default now(),
+    type        text not null,
+    result      text not null check (result in ('applied', 'ignored', 'rejected')),
+    bet_id      text,
+    player_id   text,
+    points      bigint not null default 0,
+    payload     text not null,
+    reason      text
+  );
+  create index if not exists bet_history_bet on bet_history (bet_id);
   create index if not exists player_scores_rank on player_scores (points desc, player_id);
 `;

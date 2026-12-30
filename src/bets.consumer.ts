@@ -60,19 +60,23 @@ export class BetsConsumer implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   private async process(msg: ConsumeMessage): Promise<'ack' | 'retry' | 'dead'> {
+    const type = msg.fields.routingKey;
     try {
-      const event = parseEvent(msg.fields.routingKey, msg.content);
-      if (event.type === SETTLED) await this.scoring.settle(event.bet);
-      else await this.scoring.rollback(event.betId);
-      return 'ack';
-    } catch (e) {
-      const reason = e instanceof Error ? e.message : String(e);
-      if (e instanceof InvalidEventError || isBadData(e)) {
-        this.log.error(`To the dead letter queue: ${reason} (${msg.content.toString('utf8').slice(0, 300)})`);
+      try {
+        const event = parseEvent(type, msg.content);
+        if (event.type === SETTLED) await this.scoring.settle(event.bet);
+        else await this.scoring.rollback(event.betId);
+        return 'ack';
+      } catch (e) {
+        if (!(e instanceof InvalidEventError || isBadData(e))) throw e;
+        const payload = msg.content.toString('utf8');
+        this.log.error(`To the dead letter queue: ${e.message} (${payload.slice(0, 300)})`);
+        await this.scoring.reject(type, payload, e.message);
         return 'dead';
       }
+    } catch (e) {
       // For example, the database is down. Wait a little, so the same message does not spin in a loop.
-      this.log.error(`Will try again: ${reason}`);
+      this.log.error(`Will try again: ${e instanceof Error ? e.message : e}`);
       await sleep(RETRY_MS);
       return 'retry';
     }
@@ -80,6 +84,6 @@ export class BetsConsumer implements OnApplicationBootstrap, OnModuleDestroy {
 }
 
 /** PostgreSQL class 22: the value itself is wrong (such as a number that is too big), so a retry cannot help. */
-function isBadData(e: unknown): boolean {
-  return typeof e === 'object' && e !== null && 'code' in e && typeof e.code === 'string' && /^22...$/.test(e.code);
+function isBadData(e: unknown): e is Error {
+  return e instanceof Error && 'code' in e && typeof e.code === 'string' && /^22...$/.test(e.code);
 }

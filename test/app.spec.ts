@@ -67,6 +67,7 @@ test('a bad message goes to the dead letter queue and does not stop the others',
   send('bet.settled', bet({ playerId: 'after' }));
   await until(async () => (await board('after')).body.player.points === 10);
   await until(async () => (await ch.checkQueue(DLQ)).messageCount === 4);
+  expect(await ctx.app.get(Database).query(`select 1 from bet_history where result = 'rejected' and reason <> ''`)).toHaveLength(4);
 });
 
 test('while the database is down events wait, then they are counted', async () => {

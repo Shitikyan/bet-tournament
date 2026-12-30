@@ -4,7 +4,7 @@ import { Database } from './database';
 import { type BetSettled, InvalidEventError } from './events';
 
 /**
- * settle and rollback are one SQL statement each: the bet and the score change together or not at all.
+ * settle and rollback are one SQL statement each: the bet, the score and the ledger change together or not at all.
  * Both are safe to repeat and give the same result in any order.
  */
 @Injectable()
@@ -38,9 +38,12 @@ export class ScoringService implements OnModuleInit {
          insert into player_scores (player_id, points)
          select player_id, points from bet where points > 0
          on conflict (player_id) do update set points = player_scores.points + excluded.points
+       ), history as (
+         insert into bet_history (type, result, bet_id, player_id, points, payload)
+         select 'bet.settled', case when count(*) = 0 then 'ignored' else 'applied' end, $1, $2, coalesce(sum(points), 0), $10 from bet
        )
        select 1 from bet`,
-      [bet.betId, bet.playerId, bet.currency, bet.stake, bet.winAmount, rate, bet.settledAt, this.config.start, this.config.end],
+      [bet.betId, bet.playerId, bet.currency, bet.stake, bet.winAmount, rate, bet.settledAt, this.config.start, this.config.end, JSON.stringify(bet)],
     );
     return rows.length > 0;
   }
@@ -58,10 +61,19 @@ export class ScoringService implements OnModuleInit {
          insert into player_scores (player_id, points)
          select player_id, -points from bet where points > 0
          on conflict (player_id) do update set points = player_scores.points + excluded.points
+       ), history as (
+         insert into bet_history (type, result, bet_id, player_id, points, payload)
+         select 'bet.rollback', case when count(*) = 0 then 'ignored' else 'applied' end, $1, max(player_id), -coalesce(sum(points), 0), $2 from bet
        )
        select 1 from bet`,
-      [betId],
+      [betId, JSON.stringify({ betId })],
     );
     return rows.length > 0;
+  }
+
+  /** Keeps a rejected event in the ledger. PostgreSQL cannot store a null character in text. */
+  async reject(type: string, payload: string, reason: string) {
+    const [safeType, safePayload, safeReason] = [type, payload.slice(0, 2000), reason].map((x) => x.replaceAll('\0', '�'));
+    await this.db.query(`insert into bet_history (type, result, payload, reason) values ($1, 'rejected', $2, $3)`, [safeType, safePayload, safeReason]);
   }
 }

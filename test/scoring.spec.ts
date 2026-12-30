@@ -14,7 +14,7 @@ beforeAll(async () => {
   db = ctx.app.get(Database);
 });
 afterAll(() => ctx?.stop());
-beforeEach(() => db.query('truncate bets, player_scores'));
+beforeEach(() => db.query('truncate bets, player_scores, bet_history'));
 
 const points = async (playerId = 'anna') => (await db.query<{ points: string }>('select points from player_scores where player_id = $1', [playerId]))[0]?.points ?? '0';
 
@@ -59,6 +59,20 @@ test('a rollback takes back exactly the points of its bet, once', async () => {
   expect(await points()).toBe('7');
 });
 
+test('the ledger keeps every event, also the ones that changed nothing', async () => {
+  const b = bet();
+  await scoring.settle(b);
+  await scoring.settle(b);
+  await scoring.rollback(b.betId);
+  await scoring.rollback(b.betId);
+  expect(await db.query(`select type, result, player_id, points::int from bet_history order by id`)).toEqual([
+    { type: 'bet.settled', result: 'applied', player_id: 'anna', points: 10 },
+    { type: 'bet.settled', result: 'ignored', player_id: 'anna', points: 0 },
+    { type: 'bet.rollback', result: 'applied', player_id: 'anna', points: -10 },
+    { type: 'bet.rollback', result: 'ignored', player_id: null, points: 0 },
+  ]);
+});
+
 test('a rollback that comes before its bet still cancels it', async () => {
   const b = bet();
   await scoring.rollback(b.betId);
@@ -80,6 +94,7 @@ test('duplicates and rollbacks at the same time keep the total right', async () 
     where s.points <> coalesce(b.points, 0)`);
   expect(wrong).toEqual([]);
   expect(await db.query(`select sum(points)::int as total from player_scores`)).toEqual([{ total: 300 }]);
+  expect(await db.query(`select sum(points)::int as total, count(*)::int as events from bet_history`)).toEqual([{ total: 300, events: 350 }]);
 });
 
 test('a rollback waits for a bet that another copy is saving, then takes its points back', async () => {
