@@ -9,16 +9,26 @@ async function main() {
   await declareTopology(ch);
   // Only what is there now: a message that fails again must not go round forever.
   const { messageCount } = await ch.checkQueue(DLQ);
+  // RabbitMQ gives a message back before the confirm when no queue wants it.
+  let returned = false;
+  ch.on('return', () => (returned = true));
   let sent = 0;
-  for (; sent < messageCount; sent++) {
+  let left = 0;
+  while (sent + left < messageCount) {
     const msg = await ch.get(DLQ);
     if (!msg) break;
-    ch.publish(EXCHANGE, msg.fields.routingKey, msg.content, { persistent: true, contentType: 'application/json' });
+    ch.publish(EXCHANGE, msg.fields.routingKey, msg.content, { mandatory: true, persistent: true, contentType: 'application/json' });
     await ch.waitForConfirms();
-    ch.ack(msg);
+    if (returned) left++; // Without ack it goes back to the dead letter queue when the channel closes.
+    else {
+      ch.ack(msg);
+      sent++;
+    }
+    returned = false;
   }
   await ch.close();
   await connection.close();
   console.log(`Sent back ${sent} messages.`);
+  if (left) console.log(`Left in ${DLQ}: ${left} with a routing key that is not an event type.`);
 }
 void main();

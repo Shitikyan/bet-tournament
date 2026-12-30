@@ -18,7 +18,8 @@ export class LeaderboardController {
 
   @Get()
   async get(@Headers('x-player-id') header?: string): Promise<Leaderboard> {
-    const playerId = header?.trim();
+    // Node reads header bytes as latin1, but they are UTF-8: without this "Анна" would not be found.
+    const playerId = header && Buffer.from(header, 'latin1').toString('utf8').trim();
     if (!playerId) throw new BadRequestException('X-Player-Id header is required');
 
     // One statement = one snapshot: the top and the player's position never contradict each other.

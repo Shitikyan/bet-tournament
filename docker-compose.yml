@@ -2,7 +2,7 @@ services:
   postgres:
     image: postgres:17-alpine
     environment: { POSTGRES_USER: tournament, POSTGRES_PASSWORD: tournament, POSTGRES_DB: tournament }
-    ports: ['54330:5432']
+    ports: ['15432:5432']
     healthcheck: { test: ['CMD-SHELL', 'pg_isready -h localhost -U tournament'], interval: 2s, retries: 30 }
 
   rabbitmq:
@@ -18,6 +18,7 @@ services:
       TOURNAMENT_START: ${TOURNAMENT_START:-}
       TOURNAMENT_END: ${TOURNAMENT_END:-}
     ports: ['3000:3000']
+    restart: on-failure # the database may be down at the moment the service starts
     depends_on:
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }

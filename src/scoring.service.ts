@@ -1,18 +1,24 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { CONFIG, type Config } from './config';
 import { Database } from './database';
 import { type BetSettled, InvalidEventError } from './events';
 
 /**
- * Each method is one SQL statement: the bet and the score change together or not at all.
+ * settle and rollback are one SQL statement each: the bet and the score change together or not at all.
  * Both are safe to repeat and give the same result in any order.
  */
 @Injectable()
-export class ScoringService {
+export class ScoringService implements OnModuleInit {
   constructor(
     private readonly db: Database,
     @Inject(CONFIG) private readonly config: Config,
   ) {}
+
+  /** PostgreSQL checks the period itself, so a date it cannot read stops the service here, not on the first bet. */
+  async onModuleInit() {
+    const [row] = await this.db.query<{ ok: boolean }>('select $1::timestamptz < $2::timestamptz as ok', [this.config.start, this.config.end]);
+    if (!row!.ok) throw new Error('TOURNAMENT_START must be before TOURNAMENT_END');
+  }
 
   /** Returns false when this bet is already known (a duplicate, or it was rolled back first). */
   async settle(bet: BetSettled): Promise<boolean> {

@@ -1,3 +1,4 @@
+import { CONFIG } from '../src/config';
 import { Database } from '../src/database';
 import { InvalidEventError } from '../src/events';
 import { ScoringService } from '../src/scoring.service';
@@ -21,7 +22,7 @@ test.each([
   ['whole dollars only', { stake: '10.99', winAmount: '30' }, '10'],
   ['less than a dollar', { stake: '0.99', winAmount: '5' }, '0'],
   ['another currency', { currency: 'EUR', stake: '10', winAmount: '30' }, '11'],
-  ['exact arithmetic (a float gives 109 here)', { currency: 'EUR', stake: '100', winAmount: '300' }, '110'],
+  ['exact arithmetic (a float gives 11 here)', { stake: '10.9999999999999999', winAmount: '30' }, '10'],
   ['lost', { winAmount: '0' }, '0'],
   ['stake returned', { stake: '10', winAmount: '10' }, '0'],
   ['first moment of the tournament', { settledAt: '2026-06-01T00:00:00Z' }, '10'],
@@ -30,6 +31,14 @@ test.each([
 ])('points: %s', async (_, x, expected) => {
   await scoring.settle(bet(x));
   expect(await points()).toBe(expected);
+});
+
+test.each([
+  ['ends before it starts', '2026-07-01T00:00:00Z', '2026-06-01T00:00:00Z'],
+  ['has a time zone that PostgreSQL cannot read', '2026-06-01T00:00:00+23:00', 'infinity'],
+  ['has a year that PostgreSQL cannot read', '0000-01-01T00:00:00Z', 'infinity'],
+])('the service does not start when the period %s', async (_, start, end) => {
+  await expect(new ScoringService(db, { ...ctx.app.get(CONFIG), start, end }).onModuleInit()).rejects.toThrow();
 });
 
 test('a duplicate changes nothing', async () => {

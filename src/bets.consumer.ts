@@ -21,21 +21,32 @@ export class BetsConsumer implements OnApplicationBootstrap, OnModuleDestroy {
 
   /** The connection manager reconnects by itself and runs this setup again each time. */
   async onApplicationBootstrap() {
-    this.connection = connect([this.config.rabbitUrl]);
+    this.connection = connect([this.config.rabbitUrl], { reconnectTimeInSeconds: 1 });
     this.connection.on('connectFailed', ({ err }) => this.log.warn(`RabbitMQ is not available: ${err.message}`));
-    this.connection.on('disconnect', ({ err }) => this.log.warn(`RabbitMQ disconnected: ${err?.message}`));
-    this.connection.createChannel({
+    this.connection.on('disconnect', ({ err }) => this.log.warn(`RabbitMQ disconnected: ${err?.message ?? 'closed by the service'}`));
+    const channel = this.connection.createChannel({
       setup: async (ch: ConfirmChannel) => {
+        ch.on('error', (err) => this.reconnect(err));
         await declareTopology(ch);
         await ch.prefetch(20);
-        await ch.consume(QUEUE, (msg) => msg && void this.handle(ch, msg));
+        // An empty message means that RabbitMQ stopped this consumer, for example because the queue was deleted.
+        await ch.consume(QUEUE, (msg) => (msg ? void this.handle(ch, msg) : this.reconnect('the consumer was cancelled')));
         this.log.log(`Listening to ${QUEUE}`);
       },
     });
+    channel.on('error', (err) => this.reconnect(err));
   }
 
   async onModuleDestroy() {
     await this.connection?.close();
+  }
+
+  /** The manager repeats the setup only on a new connection, so any problem with the channel closes the old one. */
+  private reconnect(reason: unknown) {
+    this.log.error(`Cannot read ${QUEUE}: ${reason}`);
+    this.connection?.connection?.close().catch(() => {
+      // Already closed: the manager is reconnecting.
+    });
   }
 
   private async handle(ch: ConfirmChannel, msg: ConsumeMessage) {

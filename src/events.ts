@@ -7,13 +7,15 @@ export const ROLLBACK = 'bet.rollback';
 export class InvalidEventError extends Error {}
 
 const id = z.string().trim().min(1).max(128);
+/** The rates file uses it too, so "usd" and "USD" are the same everywhere. */
+export const currency = z.string().trim().toUpperCase().min(1).max(16);
 /** A JSON number or a decimal string. Kept as text: PostgreSQL does the arithmetic in numeric. */
 const amount = z.union([z.string(), z.number()]).transform(String).pipe(z.string().max(40).regex(/^\d+(\.\d+)?(e[+-]?\d{1,2})?$/i));
 
 const BetSettled = z.object({
   betId: id,
   playerId: id,
-  currency: z.string().trim().toUpperCase().min(1).max(16),
+  currency,
   stake: amount,
   winAmount: amount,
   settledAt: z.iso.datetime({ offset: true }),
