@@ -84,7 +84,7 @@
       <section class="card">
         <h2>Своя ставка</h2>
         <form id="form">
-          <label>Игрок<input name="playerId" required maxlength="128" value="Анна"></label>
+          <label>Игрок<input name="playerId" required maxlength="128" value="Анна Петрова"></label>
           <label>Валюта<select name="currency"></select></label>
           <label>Ставка<input name="stake" required inputmode="decimal" pattern="\s*\d+([.,]\d+)?\s*" title="Число, например 10.50" value="100"></label>
           <label>Выплата<input name="winAmount" required inputmode="decimal" pattern="\s*\d+([.,]\d+)?\s*" title="Число, например 10.50" value="250"></label>
@@ -95,7 +95,7 @@
     </div>
     <section class="card leaders">
       <h2>Таблица лидеров: топ-100</h2>
-      <label class="soft">Игрок в заголовке X-Player-Id <input id="me" value="Анна" maxlength="128" style="width:100%;font-size:16px;margin-top:3px"></label>
+      <label class="soft">Игрок в заголовке X-Player-Id <input id="me" value="Анна Петрова" maxlength="128" style="width:100%;font-size:16px;margin-top:3px"></label>
       <p class="me-box" id="place"></p>
       <div class="board"><table><thead><tr><th>Место</th><th>Игрок</th><th class="num">Очки</th></tr></thead><tbody id="top"></tbody></table></div>
     </section>
@@ -129,7 +129,22 @@ const rollback = (bet) => ({ type: 'bet.rollback', body: { betId: bet.body.betId
 // Header values are bytes, so a name in another alphabet is sent as UTF-8.
 const board = (player) => api('/leaderboard', { headers: { 'X-Player-Id': String.fromCharCode(...new TextEncoder().encode(player)) } });
 
-/* Each check uses a new player, so the result does not depend on other visitors. */
+/* Invented players: common first and last names in every combination. */
+const MEN = 'Александр Алексей Андрей Антон Артём Борис Вадим Виктор Глеб Даниил Денис Дмитрий Егор Иван Игорь Кирилл Максим Марк Михаил Никита Олег Павел Роман Сергей Тимур'.split(' ');
+const WOMEN = 'Алина Анастасия Анна Валерия Вера Виктория Дарья Диана Екатерина Елена Ирина Кристина Ксения Лариса Мария Марина Наталья Нина Ольга Полина Светлана София Татьяна Юлия Яна'.split(' ');
+const FAMILIES = 'Абрамов Алексеев Андреев Антонов Баранов Беляев Богданов Борисов Васильев Виноградов Волков Воробьёв Гусев Давыдов Егоров Ершов Жуков Зайцев Захаров Иванов Ильин Калинин Киселёв Козлов Комаров Крылов Кузнецов Лебедев Макаров Медведев Миронов Морозов Никитин Новиков Орлов Павлов Петров Поляков Попов Романов Семёнов Смирнов Соколов Соловьёв Тарасов Титов Фёдоров Филиппов Фролов Яковлев'.split(' ');
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const NAMES = FAMILIES.flatMap((f, i) => [`${MEN[i % 25]} ${f}`, `${WOMEN[(i * 7) % 25]} ${f}а`, `${MEN[(i + 11) % 25]} ${f}`]);
+/** Someone who has not played yet, so the result of a check does not depend on other visitors. */
+async function newPlayer() {
+  for (let i = 0; ; i++) {
+    const man = Math.random() < 0.5; const initial = i < 5 ? '' : `${pick([...'АБВГДЕИКЛМНОПРСТФЭЮЯ'])}. `;
+    const name = `${pick(man ? MEN : WOMEN)} ${initial}${pick(FAMILIES)}${man ? '' : 'а'}`;
+    if (!NAMES.includes(name) && !(await api(`/demo/history?search=${encodeURIComponent(name)}`)).length) return name;
+  }
+}
+
+/* Each check uses new players. */
 const CHECKS = [
   { name: 'Выигранная ставка', about: '100 USD: 100 очков', points: 100, run: (p) => send(settled({ playerId: p, stake: '100', winAmount: '250' })) },
   { name: 'Другая валюта', about: '10.50 EUR по курсу 1.10 = 11.55 USD: 11 очков', points: 11, run: (p) => send(settled({ playerId: p, currency: 'EUR', stake: '10.50', winAmount: '21' })) },
@@ -141,9 +156,9 @@ const CHECKS = [
   { name: '250 ставок одного игрока сразу', about: 'ни одна не потеряна: 250 очков', points: 250, run: (p) => send(...Array.from({ length: 250 }, () => settled({ playerId: p, stake: '1', winAmount: '2' }))) },
   { name: 'Точные деньги', about: '10.9999999999999999 USD не округляется вверх: 10 очков', points: 10, run: (p) => send(settled({ playerId: p, stake: '10.9999999999999999', winAmount: '30' })) },
   { name: 'Ошибочные события', about: 'битый JSON, валюта без курса, минус и текст вместо суммы уходят в отдельную очередь, остальные работают: 40 очков', points: 40, dead: 4, run: (p) => send({ type: 'bet.settled', body: `{broken ${p}` }, settled({ playerId: p, currency: 'XXX', stake: '10', winAmount: '20' }), settled({ playerId: p, stake: '-10', winAmount: '20' }), settled({ playerId: p, stake: 'много', winAmount: '20' }), settled({ playerId: p, stake: '40', winAmount: '80' })) },
-  { name: 'Одинаковые очки', about: 'у двух игроков по 55 очков: одно место', points: 55, run: (p) => send(settled({ playerId: p, stake: '55', winAmount: '99' }), settled({ playerId: `${p}-2`, stake: '55', winAmount: '99' })),
-    also: async (p) => { const [a, b] = await Promise.all([board(p), board(`${p}-2`)]); return a.player.position !== null && a.player.position === b.player.position; } },
-  { name: 'Игрок ниже топ-100', about: 'в таблице 100 строк, но своё место игрок видит', points: 1, run: (p) => send(settled({ playerId: p, stake: '1', winAmount: '2' }), ...Array.from({ length: 110 }, (_, i) => settled({ playerId: `участник-${i + 1}`, stake: String(2 + i % 40), winAmount: '100' }))),
+  { name: 'Одинаковые очки', about: 'у двух игроков по 55 очков: одно место', points: 55, two: true, run: (p, p2) => send(settled({ playerId: p, stake: '55', winAmount: '99' }), settled({ playerId: p2, stake: '55', winAmount: '99' })),
+    also: async (p, p2) => { const [a, b] = await Promise.all([board(p), board(p2)]); return a.player.position !== null && a.player.position === b.player.position; } },
+  { name: 'Игрок ниже топ-100', about: 'в таблице 100 строк, но своё место игрок видит', points: 1, run: (p) => send(settled({ playerId: p, stake: '1', winAmount: '2' }), ...Array.from({ length: 110 }, (_, i) => settled({ playerId: NAMES[i], stake: String(2 + i % 40), winAmount: '100' }))),
     also: async (p) => { const b = await board(p); return b.top.length === 100 && b.player.position > 100 && !b.top.some((x) => x.playerId === p); } },
   { name: 'Запрос без X-Player-Id', about: 'понятная ошибка 400, а не чужое место', run: async () => { const r = await fetch('/leaderboard'); if (r.status !== 400) throw new Error(`Получен ответ ${r.status}`); } },
 ];
@@ -159,19 +174,20 @@ async function check(c) {
   c.mark.className = 'mark wait'; c.mark.textContent = ''; c.note.textContent = c.about;
   let got;
   try {
-    const player = `проверка-${rnd()}`;
+    const player = await newPlayer(); let second = c.two ? await newPlayer() : ''; while (second === player) second = await newPlayer();
+    if (c.points !== undefined) c.note.textContent = `${c.about}. ${second ? `Игроки: ${player} и ${second}` : `Игрок: ${player}`}`;
     c.show.hidden = c.points === undefined; c.show.onclick = () => find(player);
     const dead = (await api('/demo/state')).deadLetters;
-    await c.run(player);
+    await c.run(player, second);
     if (c.points !== undefined) await sleep(700); // Extra time, so a wrong late change would be seen too.
     let ok = c.points === undefined;
     for (let i = 0; i < 25 && !ok; i++) {
       got = (await board(player)).player.points;
-      ok = got === c.points && (!c.also || (await c.also(player))) && (!c.dead || (await api('/demo/state')).deadLetters >= dead + c.dead);
+      ok = got === c.points && (!c.also || (await c.also(player, second))) && (!c.dead || (await api('/demo/state')).deadLetters >= dead + c.dead);
       if (!ok) await sleep(200);
     }
     c.mark.className = `mark ${ok ? 'ok' : 'bad'}`; c.mark.textContent = ok ? '✓' : '✕';
-    if (!ok) c.note.textContent = `${c.about}. Получено очков: ${got}`;
+    if (!ok) c.note.textContent += `. Получено очков: ${got}`;
     return ok;
   } catch (e) {
     c.mark.className = 'mark bad'; c.mark.textContent = '✕'; c.note.textContent = `${c.about}. ${e.message}`;
@@ -194,12 +210,9 @@ $('all').onclick = () => busy(async () => {
   $('summary').innerHTML = `<b class="${ok === CHECKS.length ? 'good' : 'bad-text'}">Успешно: ${ok} из ${CHECKS.length}</b>`;
 });
 $('load').onclick = () => busy(() => {
-  const names = ['Анна', 'Борис', 'Вера', 'Глеб', 'Дина', 'Егор', 'Жанна', 'Захар', 'Ирина', 'Кирилл', 'Лена', 'Марк'];
-  const pick = (list) => list[Math.floor(Math.random() * list.length)];
   return send(...Array.from({ length: 300 }, () => {
     const stake = (Math.random() * 100).toFixed(2);
-    const n = Math.floor(Math.random() * 12);
-    return settled({ playerId: pick(names) + (n ? `-${n}` : ''), currency: pick(['USD', 'EUR', 'GBP']), stake, winAmount: Math.random() < 0.5 ? '0' : (stake * 2).toFixed(2) });
+    return settled({ playerId: pick(NAMES), currency: pick(['USD', 'EUR', 'GBP']), stake, winAmount: Math.random() < 0.5 ? '0' : (stake * 2).toFixed(2) });
   }));
 });
 
@@ -303,7 +316,7 @@ function draw() {
 
 let turn = 0; let before; let points = new Map();
 async function refresh() {
-  const mine = ++turn; const me = $('me').value.trim() || 'Анна';
+  const mine = ++turn; const me = $('me').value.trim() || 'Анна Петрова';
   try {
     const [s, b] = await Promise.all([api('/demo/state'), board(me)]);
     if (mine !== turn) return;
