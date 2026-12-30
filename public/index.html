@@ -21,7 +21,9 @@
   .button { border-radius: 10px; border: 1px solid var(--line); padding: 9px 14px; background: var(--raise); color: inherit; font-weight: 600; text-decoration: none; } .button:hover { border-color: var(--main-hi); }
   button.link { background: none; border: 0; padding: 0; font-weight: 500; color: var(--main-hi); text-align: left; overflow-wrap: anywhere; } button.link:hover { text-decoration: underline; }
   .tabs button[aria-pressed=true] { background: var(--main); border-color: var(--main); color: #fff; }
-  .filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; } .filters input { flex: 1 1 240px; font-size: 16px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; } .search { flex: 1 1 280px; position: relative; } .search input { width: 100%; height: 100%; min-height: 44px; font-size: 16px; } .search input::-webkit-search-cancel-button { display: none; }
+  .search.on input { border-color: var(--gold); padding-right: 132px; } #clear { position: absolute; right: 5px; top: 5px; bottom: 5px; padding: 0 13px; border: 0; border-radius: 7px; background: var(--gold); color: #241900; font-size: 15px; } #clear:hover { background: #ffd876; }
+  .found { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; margin: 0 0 12px; } .found[hidden] { display: none; }
   .more { display: flex; gap: 12px; align-items: center; margin-top: 26px; } .plus { color: var(--green); font-weight: 700; } .minus { color: var(--red); font-weight: 700; }
   button.main { background: var(--main); border-color: var(--main); color: #fff; } button.main:hover:enabled { background: #7d5dff; }
   :focus-visible { outline: 2px solid var(--main-hi); outline-offset: 2px; }
@@ -104,8 +106,8 @@
   <section class="card" id="ledger">
     <h2 style="margin-bottom:4px">Журнал событий</h2>
     <p class="soft">Каждое полученное событие навсегда: ставки, отмены, повторы и ошибки. Сумма последней колонки равна очкам в таблице лидеров. Нажмите на игрока или ставку, чтобы увидеть всю историю.</p>
-    <div class="filters"><div class="row tabs" id="kinds"></div><input id="search" type="search" maxlength="128" placeholder="Игрок или номер ставки" aria-label="Поиск в журнале"></div>
-    <p class="me-box" id="found" hidden></p>
+    <div class="filters"><div class="row tabs" id="kinds"></div><div class="search"><input id="search" type="search" maxlength="128" placeholder="Игрок или номер ставки" aria-label="Поиск в журнале"><button id="clear" hidden>✕ Сбросить</button></div></div>
+    <div class="me-box found" id="found" hidden><span id="found-text" role="status"></span><button class="link" id="up">↑ К проверкам</button></div>
     <div class="scroll"><table><thead><tr><th>№</th><th>Время</th><th>Событие</th><th>Ставка №</th><th>Игрок</th><th class="num">Сумма</th><th class="num">Выплата</th><th>Расчёт или причина</th><th class="num">Очки</th></tr></thead><tbody id="log"></tbody></table></div>
     <div class="more"><button id="more" hidden>Показать ещё 100</button><span class="soft" id="shown"></span></div>
   </section>
@@ -286,8 +288,11 @@ $('more').onclick = async () => {
   if (mine === version && list) { log = [...log, ...list]; end = list.length < 100; draw(); }
 };
 let typing;
-$('search').oninput = () => { clearTimeout(typing); typing = setTimeout(restart, 300); };
-function find(text) { kind = 'all'; $('search').value = text; restart(); $('ledger').scrollIntoView({ behavior: 'smooth' }); }
+const showClear = () => { const on = !!$('search').value; $('clear').hidden = !on; $('search').parentElement.className = on ? 'search on' : 'search'; };
+$('search').oninput = () => { showClear(); clearTimeout(typing); typing = setTimeout(restart, 300); };
+$('clear').onclick = () => { clearTimeout(typing); kind = 'all'; $('search').value = ''; showClear(); restart(); $('search').focus({ preventScroll: true }); };
+$('up').onclick = () => $('checks').parentElement.scrollIntoView({ behavior: 'smooth' });
+function find(text) { kind = 'all'; $('search').value = text; showClear(); restart(); $('ledger').scrollIntoView({ behavior: 'smooth' }); }
 
 const read = (x) => { try { return JSON.parse(x.payload) ?? {}; } catch { return {}; } };
 const REASONS = [[/not JSON/, 'битый JSON'], [/no rate/, 'нет курса валюты'], [/stake|winAmount/, 'неверная сумма'], [/playerId/, 'неверный игрок'], [/betId/, 'неверный номер ставки'], [/settledAt/, 'неверная дата'], [/out of range|overflow/, 'слишком большая сумма']];
@@ -310,8 +315,8 @@ function draw() {
       [x.points > 0 ? `+${num(x.points)}` : num(x.points), `num ${x.points > 0 ? 'plus' : x.points < 0 ? 'minus' : ''}`]];
   });
   const text = $('search').value.trim(); const sum = log.reduce((n, x) => n + x.points, 0);
-  $('found').hidden = !text || !log.length; $('found').textContent = `«${text}»: событий ${num(log.length)}${end ? '' : '+'}, сумма очков ${num(sum)}`;
-  $('more').hidden = end; $('shown').textContent = log.length ? `Показано: ${num(log.length)}` : 'Событий пока нет.';
+  $('found').hidden = !text; $('found-text').textContent = log.length ? `Показаны только события «${text}»: ${num(log.length)}${end ? '' : '+'}, сумма очков ${num(sum)}` : `«${text}»: ничего не найдено`;
+  $('more').hidden = end; $('shown').textContent = log.length ? `Показано: ${num(log.length)}` : text || kind !== 'all' ? 'Таких событий нет.' : 'Событий пока нет.';
 }
 
 let turn = 0; let before; let points = new Map();
